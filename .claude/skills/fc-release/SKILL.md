@@ -93,6 +93,9 @@ every version gets one; command in `docs/operations.md`). Only after a yes.
   say how many – they stay flagged after this release, which is fine; offer
   `/fc-feedback` first, never block the release. If `feedback.json` has changes that are
   not committed, it goes into the commit (the release carries the handled reports).
+- Exams up to date: if a source module set up in `.env` was last fetched more
+  than 7 days ago (`fc-check`, check 5), say so and offer `/fc-ingest` first –
+  a hint only, never block the release.
 - Run `tools/campus-build.sh` and the checks of `fc-check` that matter for a
   release. Stop on a failing check.
 - The release will be named `<FC_APP_VERSION>-<date of the content>`; the date is

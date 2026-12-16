@@ -25,6 +25,12 @@ Everything goes to <campus>/material/moodle/<person>/ (never committed, never in
       Exams (by keywords and quizzes) of the next --days into material/moodle/<person>/exams.json,
       attachments of assignments into material/moodle/<person>/documents/. --all keeps every event.
 
+  python3 sources/moodle/moodle.py course --person Ben [--course <id|name>] [--get <id> …]
+      Course material on request: without --course the learner's courses; with --course the sections and
+      activities of that course (table of contents in material/moodle/<person>/courses/<id>/contents.json);
+      with --get the files of the chosen activities (files, folders, pictures in labels; a forum only when
+      its id is given: attachments of all posts, which may be the work of classmates - see README).
+
 Without a token, fetch uses the calendar link (dates and descriptions only, no documents).
 Requires Python 3.10+, standard library only.
 """
@@ -311,14 +317,24 @@ def fetch_ical(c, a):
     return entries
 
 
+def _ws_url(url):
+    """File links in forum posts and descriptions point to pluginfile.php, which needs a browser session;
+    with the token only webservice/pluginfile.php works."""
+    return url if "/webservice/pluginfile.php/" in url else url.replace("/pluginfile.php/", "/webservice/pluginfile.php/", 1)
+
+
 def _download(c, token, doc, folder, prefix):
     os.makedirs(folder, exist_ok=True)
     name = re.sub(r'[\\/:*?"<>|]+', "_", f"{prefix}_{doc['name']}").strip()
     path = os.path.join(folder, name)
     if not os.path.exists(path):
-        url = doc["url"] + ("&" if "?" in doc["url"] else "?") + "token=" + urllib.parse.quote(token)
+        url = _ws_url(doc["url"])
+        url = re.sub(r"[?&]token=[^&]*", "", url) + ("&" if "?" in url else "?") + "token=" + urllib.parse.quote(token)
         with _open(url) as r:
-            open(path, "wb").write(r.read())
+            data = r.read()
+            if "text/html" in (r.headers.get("Content-Type") or "") and not name.lower().endswith((".html", ".htm")):
+                raise OSError("got a web page instead of the file (no access with the token)")
+            open(path, "wb").write(data)
     return os.path.relpath(path, ROOT)
 
 
@@ -359,6 +375,113 @@ def cmd_fetch(cfg, a):
             print(f"  {e['date']}  {e['type'][:6]:6}  {e['subject'][:28]:28}  {e['title'][:50]}{extra}")
 
 
+# ---------- course material (on request, one course at a time) ----------
+
+COURSE_FUNCS = ["core_course_get_contents"]
+FORUM_FUNCS = ["mod_forum_get_forum_discussions", "mod_forum_get_discussion_posts"]
+
+
+def _find_course(c, token, query):
+    """The learner's course by id or by a part of its name; exits with the list if it is not unique."""
+    info = call(c, token, "core_webservice_get_site_info")
+    courses = call(c, token, "core_enrol_get_users_courses", userid=info["userid"])
+    allowed = {f["name"] for f in info.get("functions", [])}
+    if query is None:
+        return None, courses, allowed
+    hits = [x for x in courses if str(x["id"]) == str(query)] or \
+           [x for x in courses if query.lower() in f"{x.get('fullname', '')} {x.get('shortname', '')}".lower()]
+    if len(hits) != 1:
+        print(f"{'No' if not hits else 'More than one'} course matches «{query}»:")
+        for x in hits or courses:
+            print(f"  {x['id']:>6}  {x.get('fullname')}")
+        sys.exit(1)
+    return hits[0], courses, allowed
+
+
+def _images(fragment):
+    """Files embedded in a description (e.g. a picture in a label)."""
+    return [{"name": urllib.parse.unquote(u.split("?")[0].rsplit("/", 1)[-1]), "url": html.unescape(u)}
+            for u in re.findall(r'(?:src|href)="(https?://[^"]+/pluginfile\.php/[^"]+)"', fragment or "")]
+
+
+def _module_files(m):
+    files = [{"name": f["filename"], "url": f["fileurl"]} for f in m.get("contents", [])
+             if f.get("type") == "file" and m.get("modname") in ("resource", "folder")]
+    return files + _images(m.get("description"))
+
+
+def _forum_files(c, token, m, folder, prefix):
+    """Attachments and linked files of the posts of one forum. Post texts and authors are not stored."""
+    got = []
+    res = call(c, token, "mod_forum_get_forum_discussions", forumid=m["instance"], perpage=100)
+    for n, d in enumerate(res.get("discussions", []), 1):
+        for p in call(c, token, "mod_forum_get_discussion_posts", discussionid=d["discussion"]).get("posts", []):
+            docs = [{"name": a["filename"], "url": a.get("fileurl") or a["url"]} for a in p.get("attachments") or []]
+            names = {x["name"] for x in docs}
+            docs += [x for x in _images(p.get("message")) if x["name"] not in names]
+            for doc in docs:
+                try:
+                    got.append(_download(c, token, doc, folder, f"{prefix}-{n:02d}"))
+                except (OSError, urllib.error.URLError) as ex:
+                    print(f"  ⚠️  {doc['name']}: {getattr(ex, 'code', '') or ex}")
+    return got
+
+
+def cmd_course(cfg, a):
+    person, c = pick(cfg, a.person)[0]
+    token = get_token(c)
+    if not (token and c["URL"]):
+        sys.exit(f"{person}: course material needs the web service token (run «token» first)")
+    course, courses, allowed = _find_course(c, token, a.course)
+    if course is None:   # list the courses
+        print(f"{person}: {len(courses)} course(s) – pick one with --course <id or part of the name>")
+        for x in courses:
+            print(f"  {x['id']:>6}  {x.get('fullname')}")
+        return
+    missing = [f for f in COURSE_FUNCS if allowed and f not in allowed]
+    if missing:
+        sys.exit("Not allowed on this site: " + ", ".join(missing))
+    contents = call(c, token, "core_course_get_contents", courseid=course["id"])
+    folder = os.path.join(c["folder"], "courses", str(course["id"]))
+    os.makedirs(folder, exist_ok=True)
+    mods = {m["id"]: m for s in contents for m in s.get("modules", [])}
+    if not a.get:   # list sections and activities, keep the table of contents
+        toc = [{"section": s.get("name"), "modules": [{"id": m["id"], "type": m.get("modname"), "name": html.unescape(m.get("name", "")),
+                "text": _text(m.get("description")), "files": [f["name"] for f in _module_files(m)]}
+               for m in s.get("modules", [])]} for s in contents if s.get("modules")]
+        path = os.path.join(folder, "contents.json")
+        json.dump({"id": course["id"], "course": course.get("fullname"), "fetched": dt.date.today().isoformat(), "sections": toc},
+                  open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"{course.get('fullname')} → {os.path.relpath(path, ROOT)}")
+        for s in toc:
+            print(f"\n# {html.unescape(s['section'] or '')}")
+            for m in s["modules"]:
+                files = f" · {', '.join(m['files'])}"[:110] if m["files"] else ""
+                text = f" · {m['text'][:60]}…" if m["type"] == "label" and m["text"] else ""
+                print(f"  {m['id']:>7}  {m['type']:<10} {m['name'][:60]}{files}{text}")
+        print("\nDownload with --get <id> [<id> …] (files, folders, pictures in labels; forums only on purpose).")
+        return
+    for cmid in a.get:
+        m = mods.get(cmid)
+        if not m:
+            print(f"⚠️  {cmid}: not an activity of this course"); continue
+        if m.get("modname") == "forum":
+            missing = [f for f in FORUM_FUNCS if allowed and f not in allowed]
+            if missing:
+                print(f"⚠️  {cmid}: not allowed on this site: {', '.join(missing)}"); continue
+            got = _forum_files(c, token, m, os.path.join(folder, f"forum-{cmid}"), str(cmid))
+        else:
+            got = []
+            for doc in _module_files(m):
+                try:
+                    got.append(_download(c, token, doc, folder, str(cmid)))
+                except (OSError, urllib.error.URLError) as ex:
+                    print(f"  ⚠️  {doc['name']}: {getattr(ex, 'code', '') or ex}")
+        print(f"{cmid} {m.get('modname')} «{html.unescape(m.get('name', ''))}»: {len(got)} file(s)")
+        for g in got:
+            print("   ", g)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -372,9 +495,13 @@ def main():
     f.add_argument("--past-days", type=int, default=0, help="also the last N days")
     f.add_argument("--all", action="store_true", help="keep every event, not only exams")
     f.add_argument("--no-documents", action="store_true", help="do not download attachments")
+    k = sub.add_parser("course", help="course material on request: list courses, a course's contents, or download chosen activities")
+    k.add_argument("--person", required=True)
+    k.add_argument("--course", help="course id or part of its name (without: list the courses)")
+    k.add_argument("--get", type=int, nargs="+", metavar="ID", help="download the files of these activities (ids from the list)")
     a = ap.parse_args()
     cfg = load_env()
-    {"token": cmd_token, "check": cmd_check, "fetch": cmd_fetch}[a.cmd](cfg, a)
+    {"token": cmd_token, "check": cmd_check, "fetch": cmd_fetch, "course": cmd_course}[a.cmd](cfg, a)
 
 
 if __name__ == "__main__":

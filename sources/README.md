@@ -10,7 +10,7 @@ responsibility** (ADR-0015).
 | Module | Fetches | Status |
 | --- | --- | --- |
 | [`escola/`](escola/README.md) | Exams (Lernzielkontrollen), learning goals and attached documents from Escola, a school platform used by schools in Switzerland | works with the parent account of a family; legal status: see its README |
-| [`moodle/`](moodle/README.md) | Upcoming exams, assignments and attachments from Moodle (used by many vocational schools), through its official web service or the calendar export | tested with one school; uses the learner's own account |
+| [`moodle/`](moodle/README.md) | Upcoming exams, assignments and attachments from Moodle (used by many vocational schools), through its official web service or the calendar export; on request the material of one course (files, label pictures, a chosen forum's attachments) | tested with one school; uses the learner's own account |
 
 ## How a source module works
 

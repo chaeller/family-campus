@@ -5,8 +5,8 @@ Fetches upcoming exams, assignments and their attachments from
 many schools – in Switzerland especially by vocational schools. Read
 [../README.md](../README.md) first – in particular "Legal and responsible use".
 
-**Status: tested with one school (Moodle 4.5, 2026-11-22)** – token, check,
-fetch and attachments work; other schools may enter exams differently.
+**Status: tested with one school (Moodle 4.5, 2026-11-22; `course` 2026-12-16)** – token, check,
+fetch, attachments and course material work; other schools may enter exams differently.
 
 ## Whose account?
 
@@ -26,11 +26,19 @@ With the learner's token (web service of the Moodle app, `moodle_mobile_app`):
 - `mod_assign_get_assignments` – text and attachments of assignments due in the range
 - attachments through `webservice/pluginfile.php` (only those of the selected entries)
 
+Only when asked for with `course` (one course, then only the chosen activities):
+
+- `core_course_get_contents` – sections and activities of one course, with their files
+- `mod_forum_get_forum_discussions`, `mod_forum_get_discussion_posts` – only for a forum whose id
+  is given to `--get`: the attachments of its posts (post texts and authors are not stored)
+- the chosen files through `webservice/pluginfile.php`
+
 Or, without a token, only the **calendar export link** (iCal) the learner
 creates in Moodle: dates, titles, descriptions; no documents.
 
-Nothing else: no course pages are crawled, no forum posts, grades or other
-users; teachers' names are not stored; external links are only listed.
+Nothing else: nothing is crawled – `course` lists one course and downloads only
+the activities named by id; no grades, no other users' profiles; teachers'
+names are not stored; external links are only listed.
 
 Moodle has no "exam" type. An entry counts as an exam if it is a quiz or if
 its title or description contains a word such as Prüfung, Test, LZK,
@@ -111,6 +119,24 @@ python3 sources/moodle/moodle.py fetch --person Ben --all # every event (assignm
 python3 sources/moodle/moodle.py fetch --days 60 --past-days 14 --no-documents
 ```
 
+Course material, on request:
+
+```bash
+python3 sources/moodle/moodle.py course --person Ben                        # the learner's courses
+python3 sources/moodle/moodle.py course --person Ben --course "Geschichte"  # sections and activities of one course
+python3 sources/moodle/moodle.py course --person Ben --course 5065 --get 523701 528974   # download those activities
+```
+
+The list shows each activity's id, type, name, files and the text of labels
+(teachers often put exam dates and learning goals there); it is kept in
+`material/moodle/<person>/courses/<course id>/contents.json`. `--get` downloads
+the files of files and folders and pictures embedded in labels into the same
+folder (`<id>_<file name>`); a URL activity is only listed. A **forum** is
+downloaded only when its id is given: the attachments of all its posts go to
+`forum-<id>/`. These are often the work of **classmates** (e.g. presentations
+that the teacher declares exam material): keep them for your own preparation,
+rename files that carry their names, never pass them on.
+
 Per learner: `material/moodle/<person>/exams.json` (`id`, `date`,
 `subject` = course name, `type` (`exam`, `assign`, `quiz`, `course` …),
 `title`, `goals` (description), `links`, `documents`; earlier fetches are
@@ -133,6 +159,13 @@ merged) and the attachments in `material/moodle/<person>/documents/`. Then
   questions are not fetched (that would mean starting an attempt).
 - Assignments come with their task sheets as attachments – often the best
   material for a tile.
+- Exams announced only in class or by e-mail ("Prüfung nächste Woche") are not
+  in the calendar; the course page often has them – in labels, sometimes as a
+  picture of the semester plan. `course --course …` shows the labels' text,
+  `--get <label id>` downloads such pictures.
+- File links in forum posts and descriptions point to `pluginfile.php`, which
+  needs a browser session; the module asks for them through
+  `webservice/pluginfile.php` and refuses web pages returned instead of a file.
 - The two calendar functions give `instance` differently (instance id vs.
   course module id); the module merges entries by event id.
 - `check` reads the site's public app settings first (no login): whether the

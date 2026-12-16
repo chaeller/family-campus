@@ -6,6 +6,26 @@ All notable changes to Family Campus are recorded here. The format follows
 
 ## Unreleased
 
+## 1.3.0 – 2026-12-16
+
+### Added
+
+- Moodle source module: `moodle.py course` fetches course material on request – without
+  `--course` the learner's courses, with `--course <id|name>` the sections and activities of one
+  course (with the text of labels, kept in `courses/<id>/contents.json`), with `--get <id> …`
+  the files of the chosen activities, pictures in labels and, only when named, the attachments
+  of a forum. Downloads refuse web pages returned instead of a file, and file links to
+  `pluginfile.php` go through `webservice/pluginfile.php`. ADR-0015 now states that modules
+  fetch only what is named, never crawl; READMEs updated.
+
+### Changed
+
+- `fc-check` (check 5) warns when a source module set up in `.env` was last
+  fetched more than 7 days ago, so exams added on the platform since then are
+  not silently missing; `fc-release` gives the same hint before a release.
+- `fc-ingest`: for an exam that the calendar does not show, look at the course page with
+  `moodle.py course` and download only the activities the user picks.
+
 ## 1.2.0 – 2026-11-25
 
 ### Added

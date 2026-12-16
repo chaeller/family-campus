@@ -41,7 +41,12 @@ asks afterwards. Read my-family's `campus.json` and `deploy.env` first.
    every id in `exercise` (one id or a list) exists (an exam without a tile:
    mention it – the home page says "No tiles yet"); upcoming exams
    have `goals`; past exams can be removed (list them, today's date in the
-   my-family's time zone).
+   my-family's time zone). **Fresh?** For every source module set up in
+   Family Campus's `.env` (keys only), the date of its last fetch – the
+   modification time of `material/<module>/<person>/exams.json` – is at most
+   7 days old; otherwise ⚠️ "last fetched <date>, exams added since then are
+   missing" with the fix `/fc-ingest` (or `/fc-ingest --from <module>`).
+   Never run a module from here.
 6. **Focus lists:** every `focus[].exercise` exists.
 7. **Privacy:** no person names in `tiles/`; nothing from the material
    folders in `tiles/` or in git; no secrets tracked (`.env`, `campus.env`).

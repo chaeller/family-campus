@@ -2,6 +2,18 @@
  "unreleased": {},
  "versions": [
   {
+   "version": "1.3.0",
+   "date": "2026-12-16",
+   "notes": {
+    "en": [
+     "Behind the scenes: material from school platforms can now be fetched more precisely, so new tiles follow the lessons more closely."
+    ],
+    "de": [
+     "Im Hintergrund: Unterlagen von Schulplattformen lassen sich jetzt gezielter holen – neue Kacheln halten sich so genauer an den Unterricht."
+    ]
+   }
+  },
+  {
    "version": "1.2.0",
    "date": "2026-11-25",
    "notes": {

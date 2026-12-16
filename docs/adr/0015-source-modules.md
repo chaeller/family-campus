@@ -1,7 +1,7 @@
 # ADR-0015: Source modules – local, opt-in, own responsibility
 
 - **Status:** Accepted
-- **Date:** 2026-11-22
+- **Date:** 2026-11-22 (amended 2026-12-16: course material on request)
 
 ## Context
 
@@ -32,6 +32,12 @@ cannot be judged by the project.
   personal data, copyright, credentials) and that the project gives no legal
   advice; the MIT licence excludes warranty.
 - Modules that bypass protections or access data of others are not accepted.
+- A module fetches **only what is needed and named**: scheduled data (exams,
+  due dates) by date range; course material only on request, one course at a
+  time, and only the activities the user picks by id – nothing is crawled.
+  Material of other learners that the platform shares with the learner (e.g.
+  presentations in a class forum) is fetched only when that forum is named,
+  without post texts or authors, and stays private like all downloads.
 
 ## Consequences
 

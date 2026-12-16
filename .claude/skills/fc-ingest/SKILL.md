@@ -49,6 +49,13 @@ missing, ask the user to fill them into `.env` themselves. An account that
 belongs to a learner (Moodle): only the learner runs `token` and types the
 password – never ask for, type or store it.
 
+An exam that the calendar does not show (announced in class, by e-mail or on
+a photo) often has its material on the course page: list the course with
+`moodle.py course --person <name> --course <id|name>` (labels show dates and
+learning goals), show the user the relevant activities and download only
+those they pick with `--get`. A class forum (classmates' work) only on the
+user's explicit request; rename files that carry classmates' names.
+
 **Photos or documents** – the user puts them into my-family's material
 folders (never committed, see its `.gitignore`). Look at the newest files,
 scale photos down in the scratchpad before reading them. Never copy them
