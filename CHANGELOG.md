@@ -6,6 +6,13 @@ All notable changes to Family Campus are recorded here. The format follows
 
 ## Unreleased
 
+## 1.3.1 – 2026-12-16
+
+### Fixed
+
+- Sort questions on narrow screens: the category buttons wrap and long words break, so long
+  categories (e.g. four in a concept map) no longer make the card wider than the phone screen.
+
 ## 1.3.0 – 2026-12-16
 
 ### Added
