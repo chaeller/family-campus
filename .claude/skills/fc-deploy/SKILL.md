@@ -1,7 +1,7 @@
 ---
 name: fc-deploy
 argument-hint: "[expected release, e.g. 1.0.0-2026.11.22]"
-description: Family Campus – install the pushed release of my-family on the server named in its deploy.env. Checks first that my-family is committed and pushed and that the pushed image (<Family Campus version>-<content date>, ADR-0018) was built from exactly that commit and the Family Campus version in deploy.env, and whether the logins in the volume differ from the local data/campus.env (checksum only; applied after asking). If deploy.env names an old volume to migrate from, it copies it once (old volume kept as backup). Then pulls, restarts the container and verifies health, data and the public version. Use when the user says "install", "deploy" or starts /fc-deploy. Never commits, tags or pushes.
+description: Family Campus – install the pushed release of my-family on the server named in its deploy.env. Checks first that my-family is committed and pushed and that the pushed image (<Family Campus version>-<content date>, ADR-0018) was built from exactly that commit and the Family Campus version in deploy.env, and whether the logins in the volume differ from the local data/campus.env (checksum only; applied after asking). If deploy.env names an old volume to migrate from, it copies it once (old volume kept as backup). Then copies the image from this machine to the server as a file (docker save / docker load; the server need not reach the registry), restarts the container and verifies health, data and the public version. Use when the user says "install", "deploy" or starts /fc-deploy. Never commits, tags or pushes.
 ---
 
 # fc-deploy – install the release of my-family
@@ -38,12 +38,11 @@ Locally:
 - if my-family is its own repository: `git -C my-family status --porcelain` empty,
   and `git -C my-family ls-remote` shows HEAD on the main branch (pushed);
 - `FC_APP_VERSION` in `deploy.env` equals Family Campus's `VERSION`;
-- the registry has the tag `$REL` (`/v2/<repo>/tags/list` of the registry in `FC_IMAGE`).
-
-On the server (only pull and inspect):
-
-- pull `:$REL` and `:latest`; both must be the same image id;
-- labels: `family-campus.commit` = my-family's HEAD (short hash),
+- the registry has the tag `$REL`: `docker manifest inspect $IMG` succeeds
+  (uses this machine's `docker login` for the registry in `FC_IMAGE`);
+- `$IMG` and `$FC_IMAGE:latest` exist locally (`docker image inspect`; if
+  missing, `docker pull` both here) and have the same image id;
+- labels of the local `$IMG`: `family-campus.commit` = my-family's HEAD (short hash),
   `family-campus.content-date` = the date in `$REL`, `family-campus.app-version`
   starts with `FC_APP_VERSION`; `/srv/www/build.json` in the image has
   `"dev": false`.
@@ -51,6 +50,18 @@ On the server (only pull and inspect):
 If something does not match (uncommitted or unpushed work, `latest` ≠ `$REL`,
 another commit, a test build): say exactly what and ask. Do not fix it by
 committing or pushing.
+
+### 1a. Copy the image to the server
+
+The server does not pull from the registry (it may sit in a DMZ that cannot
+reach it). The checked image goes over ssh as a file stream, both tags at once:
+
+```bash
+docker save $IMG $FC_IMAGE:latest | gzip | \
+  ssh -o BatchMode=yes $FC_HOST "gunzip | sudo -n docker load"
+```
+
+Then on the server: `:$REL` and `:latest` have the same image id as locally.
 
 ### 1b. One-time migration of a volume (only if deploy.env asks for it)
 

@@ -27,7 +27,24 @@ footer and are never tagged `latest`.
 The container runs as an unprivileged user with a read-only root file
 system; all data is in the volume at `/data`.
 
+## Getting the image onto the server
+
+The server does not need to reach the registry: the image is pushed to the
+registry (see Releases) and copied from the build machine to the server as a
+file, both tags at once:
+
+```bash
+docker save $FC_IMAGE:<version>-<date> $FC_IMAGE:latest | gzip | \
+  ssh $FC_HOST "gunzip | sudo docker load"
+```
+
+The registry login (`docker login <registry>`) is only needed on the build
+machine. If your server can reach the registry, `sudo docker pull $FC_IMAGE:latest`
+on the server works as well.
+
 ## First start on a server
+
+Copy the image to the server first (see above).
 
 ```bash
 sudo docker volume create $FC_VOLUME
@@ -39,15 +56,16 @@ ssh $FC_HOST "sudo docker run --rm -i --user root -v $FC_VOLUME:/data --entrypoi
 ## Start and update
 
 ```bash
-sudo docker pull $FC_IMAGE
+# after copying the image to the server (see above):
 sudo docker rm -f $FC_CONTAINER 2>/dev/null
 sudo docker run -d --name $FC_CONTAINER --restart unless-stopped \
-  --read-only --tmpfs /tmp -v $FC_VOLUME:/data -p $FC_PORT:8080 $FC_IMAGE
+  --read-only --tmpfs /tmp -v $FC_VOLUME:/data -p $FC_PORT:8080 $FC_IMAGE:latest
+sudo docker image prune -f
 ```
 
 The volume keeps logins and progress across updates. With Claude Code,
 `/fc-deploy <tag>` (e.g. `1.0.0-2026.11.22`) runs the checks (git, image labels),
-these commands and the verification (health, row counts, public endpoints).
+the copy to the server, these commands and the verification (health, row counts, public endpoints).
 
 ## Reverse proxy
 

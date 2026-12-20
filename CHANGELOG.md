@@ -6,6 +6,12 @@ All notable changes to Family Campus are recorded here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Deployment: `/fc-deploy` and `docs/operations.md` copy the image from the build machine to the
+  server as a file (`docker save | ssh … docker load`) instead of pulling it on the server, so the
+  server does not need to reach the registry (e.g. a host in a DMZ). Image checks run locally.
+
 ## 1.3.1 – 2026-12-16
 
 ### Fixed
