@@ -1,7 +1,7 @@
 # ADR-0020: Sets have a difficulty; harder sets open at 80 %
 
 - **Status:** Accepted
-- **Date:** 2026-11-25
+- **Date:** 2026-11-25 (badge changed 2026-12-27: 🔥 instead of ◆◆)
 
 ## Context
 
@@ -19,7 +19,8 @@ before. The word "level" is taken: it is the school level or year of apprentices
   tile has a best result of at least **80 % in a whole run**. Retry rounds of the mistakes and
   the repetition box do not count (they are short and would open it too easily, ADR-0007).
   The chain is enforced: tier 3 needs tier 2, which needs tier 1.
-- The set list shows the difficulty as a badge (◆◆ for tier 2, ◆◆◆ for tier 3 …). A locked
+- The set list shows the difficulty as a badge: one flame per tier above the first (🔥 for tier 2, 🔥🔥
+  for tier 3 …). Until version 1.3.2 it was ◆◆ / ◆◆◆, which learners did not understand by itself. A locked
   set is greyed out with 🔒. Its conditions are in the badge's tooltip and, because phones
   have no hover, appear below the set when it is tapped. The result of a run says which sets
   it opened.

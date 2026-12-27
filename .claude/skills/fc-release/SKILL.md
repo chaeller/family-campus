@@ -38,7 +38,9 @@ carry out the release (step 4); without it only hand over the commands (step 3).
   - **changes in Family Campus** (uncommitted, or commits after its tag) → a
     **Family Campus version comes first** (step 1b); the my-family release waits
     for it.
-- **Same name twice:** the release is named `<FC_APP_VERSION>-<content date>`. If
+- **Same name twice:** the release is named `<FC_APP_VERSION>-<content date>`, the date
+  written with **dots** as `campus-image.sh` does (`1.3.2-2026.12.27`, never dashes; also
+  in every `<version>-<date>` below). If
   the running image already has that name (same Family Campus version, my-family
   committed on the same day), the new image would overwrite its tag – only with a
   new Family Campus version or on another day the name is new. Say so.

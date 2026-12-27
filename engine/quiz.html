@@ -35,7 +35,7 @@ p{margin:.4em 0}
 .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
 .exlist button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;font:inherit;background:#faf9ff;border:2px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;cursor:pointer;color:inherit}
 .exlist button:hover{border-color:var(--accent)}
-/* difficulty of a set (ADR-0020): ◆◆ badge, locked sets greyed out */
+/* difficulty of a set (ADR-0020): 🔥 badge (tier 2), 🔥🔥 (tier 3) …, locked sets greyed out */
 .tier{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:99px;background:#efeafe;color:#4b36c9;font-size:.78rem;letter-spacing:1px;vertical-align:middle;white-space:nowrap}
 .exlist button.locked{opacity:.6;background:transparent;border-style:dashed}
 .exlist button.locked:hover{border-color:var(--line)}
@@ -162,7 +162,7 @@ const VIEWS = {
   const l = h("div",{class:"card exlist"}, h("h2",null,"✏️ "+T("quiz.practise")));
   m.sets.forEach(s=>{
     const r = st[s.id], missing = lockedBy(m, s, st), why = tierText(m, s, missing);
-    const badge = tierOf(s) > 1 ? h("span",{class:"tier",title:why,"aria-label":why},"◆".repeat(tierOf(s))) : null;
+    const badge = tierOf(s) > 1 ? h("span",{class:"tier",title:why,"aria-label":why},"🔥".repeat(tierOf(s) - 1)) : null;
     let info = null;
     const b = h("button",{class:missing.length?"locked":null,"aria-disabled":missing.length?"true":null,onclick:()=>{
         if (!missing.length) return startSet(m,s);

@@ -6,6 +6,17 @@ All notable changes to Family Campus are recorded here. The format follows
 
 ## Unreleased
 
+## 1.3.3 – 2026-12-27
+
+### Changed
+
+- Difficulty badge of sets (ADR-0020): 🔥 for tier 2, 🔥🔥 for tier 3 … instead of ◆◆ and ◆◆◆.
+
+### Fixed
+
+- `/fc-release` names the image tag as `campus-image.sh` builds it (date with dots,
+  `<version>-2026.12.27`); the handed-over push commands used dashes and failed.
+
 ## 1.3.2 – 2026-12-27
 
 ### Changed
