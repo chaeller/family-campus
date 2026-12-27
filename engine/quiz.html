@@ -51,8 +51,9 @@ p{margin:.4em 0}
 .opt.bad{border-color:var(--bad);background:var(--badbg)}
 .opt.done{border-color:var(--ok);background:var(--okbg);opacity:.75}
 .opt:disabled{cursor:default}
-.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.match .col{display:grid;gap:10px;align-content:start}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.match .col{display:grid;gap:10px;align-content:start;min-width:0}
+.match .opt{min-width:0;overflow-wrap:anywhere;hyphens:auto}
 input.txt{font:inherit;font-size:1.1rem;padding:12px 14px;border:2px solid var(--line);border-radius:12px;width:100%;max-width:360px;background:#fff;color:inherit}
 input.txt:focus{outline:none;border-color:var(--accent)}
 input.txt.ok{border-color:var(--ok);background:var(--okbg)}
@@ -96,9 +97,9 @@ svg.geo{width:100%;max-width:520px;height:auto;background:#fffdf7;border:2px sol
 .sortlist{display:grid;gap:8px}
 .sortrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
 .sortword{font-size:1.15rem;font-weight:700;min-width:110px;max-width:100%;overflow-wrap:anywhere}
-.sortbtns{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
+.sortbtns{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 240px;min-width:0} /* below the text when less than 240px are left beside it */
 .sortbtn{flex:1 1 auto;min-width:0;min-height:46px;padding:8px 10px;text-align:center;overflow-wrap:anywhere}
-@media (max-width:520px){ .match{grid-template-columns:1fr 1fr;gap:6px} .opt{padding:10px;font-size:.95rem} body{font-size:16px} }
+@media (max-width:520px){ .match{gap:6px} .opt{padding:10px;font-size:.95rem} body{font-size:16px} }
 </style>
 <script src="../../i18n.js"></script>
 <script src="../../campus.js"></script>

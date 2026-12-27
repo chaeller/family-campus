@@ -2,6 +2,18 @@
  "unreleased": {},
  "versions": [
   {
+   "version": "1.3.2",
+   "date": "2026-12-27",
+   "notes": {
+    "en": [
+     "Sorting and matching questions are easy to read on the phone again: long words no longer squeeze the buttons or run off the screen."
+    ],
+    "de": [
+     "Zuordnungsfragen sind auf dem Handy wieder gut lesbar: Lange Wörter quetschen die Knöpfe nicht mehr zusammen und ragen nicht mehr über den Rand."
+    ]
+   }
+  },
+  {
    "version": "1.3.1",
    "date": "2026-12-16",
    "notes": {

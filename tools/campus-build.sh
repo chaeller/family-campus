@@ -20,8 +20,9 @@ if fc_own_git && git rev-parse -q --verify HEAD >/dev/null; then
 fi
 [[ ${FC_DEV:-} == 1 ]] && DEV=--dev
 python3 "$APP/tools/build.py" . --out build/www --content-date "$CDATE" --commit "$COMMIT" $DEV
-PROBLEMS=$(python3 "$APP/tools/selftest.py" build/www/exercises/*/index.html | grep -v "no problems" || true)
-[[ -z $PROBLEMS ]] || { echo "$PROBLEMS"; echo "build: self test failed" >&2; exit 1; }
+# the exit status counts, not only the output: a self test that cannot run is a failure too
+OUT=$(python3 "$APP/tools/selftest.py" build/www/exercises/*/index.html) \
+  || { grep -v "no problems" <<<"$OUT" || true; echo "build: self test failed or could not run" >&2; exit 1; }
 echo "Self test: all tiles OK."
 # de-CH writes ss, never ß – in texts and in accepted answers (ADR-0012)
 python3 "$APP/tools/check_de_ch.py" .

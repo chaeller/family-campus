@@ -6,11 +6,24 @@ All notable changes to Family Campus are recorded here. The format follows
 
 ## Unreleased
 
+## 1.3.2 – 2026-12-27
+
 ### Changed
 
+- `tools/selftest.py` checks several pages at the same time, also finds the Chromium installed by
+  Playwright, and reports problems in its exit status (1 = problems, 2 = no browser or no page).
 - Deployment: `/fc-deploy` and `docs/operations.md` copy the image from the build machine to the
   server as a file (`docker save | ssh … docker load`) instead of pulling it on the server, so the
   server does not need to reach the registry (e.g. a host in a DMZ). Image checks run locally.
+
+### Fixed
+
+- Sort questions on narrow screens: next to a medium-long text the category buttons were squeezed
+  to columns of single letters; they now move below the text when too little room is left.
+- Match questions on narrow screens: long words are hyphenated or broken instead of making the
+  card wider than the screen.
+- `tools/campus-build.sh` and `tools/publish_check.sh` reported "all tiles OK" when the self test
+  crashed (e.g. no `chromium` in the PATH); a self test that cannot run now stops the build.
 
 ## 1.3.1 – 2026-12-16
 

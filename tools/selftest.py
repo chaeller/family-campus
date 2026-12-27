@@ -1,6 +1,7 @@
 """Smoke test for exercise pages: renders every question of every set (several runs)
 and checks content consistency. Usage: python3 selftest.py <index.html>..."""
-import sys, subprocess, re, os, tempfile
+import glob, html, os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 CAMPUS_STUB = """<script>window.Campus={progress:()=>({}),setProgress(){},answer(){},result(){},flagged:()=>false,report:()=>Promise.resolve(true),repeatCard:()=>null,init(){},start(){}};
 window.I18n={t:k=>k,has:()=>true,name:v=>v,percent:x=>Math.round(x*100)+" %",number:x=>String(x),date:x=>String(x),time:x=>String(x),days:n=>String(n),locale:"en",locales:["en"],ready:Promise.resolve({})};</script>"""
@@ -36,15 +37,49 @@ go("module", MODULES[0]);
 })();
 '''
 
-for path in sys.argv[1:]:
+def find_browser():
+    """Chromium from the PATH, else the newest one installed by Playwright (see README)."""
+    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable"):
+        if shutil.which(name):
+            return shutil.which(name)
+    found = []
+    for cache in (os.environ.get("PLAYWRIGHT_BROWSERS_PATH"), "~/.cache/ms-playwright", "~/Library/Caches/ms-playwright"):
+        for pattern in ("chromium_headless_shell-*/*/*headless*shell", "chromium-*/chrome-linux*/chrome",
+                        "chromium-*/chrome-mac*/*.app/Contents/MacOS/*"):
+            found += glob.glob(os.path.join(os.path.expanduser(cache or "/nonexistent"), pattern))
+    found = [f for f in found if os.path.isfile(f) and os.access(f, os.X_OK)]
+    return max(found, key=lambda f: int((re.search(r"-(\d+)/", f) or [0, 0])[1]), default=None)
+
+
+def check(path):
     src = open(path, encoding="utf-8").read()
     assert src.count('\nCampus.start();\n') == 1, path
-    html = src.replace('<script src="../../i18n.js"></script>', '').replace('<script src="../../campus.js"></script>', CAMPUS_STUB).replace('\nCampus.start();\n', "\n" + PROBE.replace('go("module", MODULES[0]);', 'Campus.init(); go("module", MODULES[0]);', 1) + "\n")
+    page = src.replace('<script src="../../i18n.js"></script>', '').replace('<script src="../../campus.js"></script>', CAMPUS_STUB).replace('\nCampus.start();\n', "\n" + PROBE.replace('go("module", MODULES[0]);', 'Campus.init(); go("module", MODULES[0]);', 1) + "\n")
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
-        f.write(html); tmp = f.name
-    dom = subprocess.run(["chromium", "--headless", "--disable-gpu", "--dump-dom", "file://" + tmp],
-                         capture_output=True, text=True, timeout=120).stdout
-    os.unlink(tmp)
+        f.write(page); tmp = f.name
+    try:
+        dom = subprocess.run([BROWSER, "--headless", "--disable-gpu", "--dump-dom", "file://" + tmp],
+                             capture_output=True, text=True, timeout=120).stdout
+    except subprocess.TimeoutExpired:
+        return "NO RESULT (timeout)"
+    finally:
+        os.unlink(tmp)
     m = re.search(r'data-test="([^"]*)"', dom)
-    import html as H
-    print("==", os.path.basename(os.path.dirname(path)) + ":", H.unescape(m.group(1)) if m else "NO RESULT")
+    return html.unescape(m.group(1)) if m else "NO RESULT"
+
+
+# exit status: 0 = every page without problems, 1 = problems or no result, 2 = no browser or no page
+BROWSER = find_browser()
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--browser"]:
+        print(BROWSER or "none"); sys.exit(0 if BROWSER else 2)
+    if not BROWSER:
+        print("selftest: no Chromium found (chromium, google-chrome or: playwright install chromium)", file=sys.stderr); sys.exit(2)
+    if not sys.argv[1:]:
+        print("selftest: no pages given", file=sys.stderr); sys.exit(2)
+    ok = True
+    with ThreadPoolExecutor(max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:   # one browser per page, a few at a time
+        for path, result in zip(sys.argv[1:], pool.map(check, sys.argv[1:])):
+            print("==", os.path.basename(os.path.dirname(path)) + ":", result)
+            ok = ok and result.endswith("no problems")
+    sys.exit(0 if ok else 1)

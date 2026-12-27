@@ -77,9 +77,8 @@ python3 -m py_compile server/server.py || fail "server does not compile"
 python3 tools/check_i18n.py >/dev/null || fail "i18n check (python3 tools/check_i18n.py)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 python3 tools/build.py example-family --out "$TMP/www" >/dev/null || fail "the example family does not build"
-if command -v chromium >/dev/null; then
-  BAD=$(python3 tools/selftest.py "$TMP"/www/exercises/*/index.html | grep -v "no problems" || true)
-  [[ -z $BAD ]] || fail "self test: $BAD"
+if python3 tools/selftest.py --browser >/dev/null; then
+  OUT=$(python3 tools/selftest.py "$TMP"/www/exercises/*/index.html 2>&1) || fail "self test: $(grep -v "no problems" <<<"$OUT" || true)"
 else
   echo "note: chromium not found – self test skipped"
 fi
