@@ -6,6 +6,13 @@ All notable changes to Family Campus are recorded here. The format follows
 
 ## Unreleased
 
+## 1.4.0 – 2026-12-31
+
+### Added
+
+- Sets may have `onAnswer(q, ok, isRetry)`, called for every answer that counts, so that a set can choose
+  its questions by earlier answers (docs/tiles.md).
+
 ## 1.3.3 – 2026-12-27
 
 ### Changed

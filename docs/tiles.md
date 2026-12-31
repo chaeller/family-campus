@@ -60,6 +60,10 @@ processes the reports.
 when every set of the next lower tier in the tile reached 80 % in a whole run. Use it for
 cases, decisions and exam-style questions; keep the basic sets (tier 1) short.
 
+**Choosing questions by earlier answers:** a set may have `onAnswer: (q, ok, isRetry) => { … }`, called
+for every answer that counts (not for reported or skipped questions; `isRetry` is true in the round of
+mistakes). A mock exam can use it to bring new questions first and wrong ones again; `qs` runs at every start.
+
 ## Shared helpers of Family Campus
 
 `content/` holds helpers any tile can use by name; the build looks for a

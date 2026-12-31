@@ -236,6 +236,7 @@ function sendPending(){
   const c = current; if (!c || !c.pending) return;
   const {q, ok} = c.pending; c.pending = null;
   Campus.answer(c.mod, c.set, q, ok, c.isRetry);
+  if (c.set.onAnswer) c.set.onAnswer(q, ok, c.isRetry);   // a set that chooses its questions by earlier answers
 }
 addEventListener("pagehide", sendPending);
 // what the learner answered, read from the card (typed text, or the options marked wrong / chosen)
