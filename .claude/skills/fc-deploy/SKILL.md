@@ -112,7 +112,8 @@ Then compare the checksums again; they must match.
 ## 2. Deploy
 
 ```bash
-sudo -n docker rm -f $FC_CONTAINER
+sudo -n docker stop $FC_CONTAINER   # not "rm -f": that kills the server without closing the database
+sudo -n docker rm $FC_CONTAINER
 sudo -n docker run -d --name $FC_CONTAINER --restart unless-stopped \
   --read-only --tmpfs /tmp -v $FC_VOLUME:/data \
   -p $FC_PORT:8080 $FC_IMAGE:latest

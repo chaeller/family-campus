@@ -57,7 +57,8 @@ ssh $FC_HOST "sudo docker run --rm -i --user root -v $FC_VOLUME:/data --entrypoi
 
 ```bash
 # after copying the image to the server (see above):
-sudo docker rm -f $FC_CONTAINER 2>/dev/null
+sudo docker stop $FC_CONTAINER 2>/dev/null   # lets running requests finish and closes the database
+sudo docker rm $FC_CONTAINER 2>/dev/null
 sudo docker run -d --name $FC_CONTAINER --restart unless-stopped \
   --read-only --tmpfs /tmp -v $FC_VOLUME:/data -p $FC_PORT:8080 $FC_IMAGE:latest
 sudo docker image prune -f

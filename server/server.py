@@ -10,7 +10,7 @@ Logins come from <data>/campus.env (CAMPUS_USERS, CAMPUS_PASSWORD_<NAME>, see
 data/campus.env.example); in Docker <data> is the volume /data. Environment variables
 with the same names take precedence.
 """
-import argparse, datetime as dt, hashlib, hmac, json, mimetypes, os, re, secrets, sqlite3, sys, threading, time
+import argparse, datetime as dt, hashlib, hmac, json, mimetypes, os, re, secrets, signal, sqlite3, sys, threading, time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, quote
@@ -111,6 +111,10 @@ class DB:
             cur = self.conn.execute(sql, args)
             return cur.lastrowid
 
+    def close(self):
+        with self.lock:   # not in the middle of a statement; closing also writes the WAL back into the database
+            self.conn.close()
+
 def now(): return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 def today(): return dt.date.today()
 
@@ -182,6 +186,30 @@ class App:
         except (OSError, ValueError):
             return ["en"]
 
+class Server(ThreadingHTTPServer):
+    """Counts the requests being answered, so that a stop can let them finish. Joining the threads instead
+    (daemon_threads = False) could wait forever for an idle connection that never sends a request."""
+    daemon_threads = True
+
+    def __init__(self, *args):
+        self.active = 0
+        self.idle = threading.Condition()
+        super().__init__(*args)
+
+    def request_started(self):
+        with self.idle:
+            self.active += 1
+
+    def request_done(self):
+        with self.idle:
+            self.active -= 1
+            self.idle.notify_all()
+
+    def drain(self, timeout):
+        """Waits until no request is being answered; False if the time ran out."""
+        with self.idle:
+            return self.idle.wait_for(lambda: not self.active, timeout)
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "campus"
     sys_version = ""
@@ -239,6 +267,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self): self.do_GET()
 
     def do_GET(self):
+        self.tracked(self.get)
+
+    def do_POST(self):
+        self.tracked(self.post)
+
+    def tracked(self, answer):
+        self.server.request_started()
+        try:
+            answer()
+        finally:
+            self.server.request_done()
+
+    def get(self):
         path, qs, _ = self.path_parts()
         if path == "/healthz": return self.send(200, b"ok\n")
         u = urlsplit(self.path)
@@ -253,7 +294,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(302, b"", headers={"Location": f"{self.base()}/login.html?next={nxt}"})
         return self.static(path, user)
 
-    def do_POST(self):
+    def post(self):
         path, qs, _ = self.path_parts()
         try:
             data = self.body()
@@ -465,6 +506,12 @@ class Handler(BaseHTTPRequestHandler):
         return self.json({"ok": True, "sets": self.sets_progress(u["id"], ex), "due": self.due(u["id"], ex)})
 
 # ---------------------------------------------------------------- main
+STOP_SECONDS = 5   # for requests still running at a stop; less than the 10 s "docker stop" waits before it kills
+
+def on_sigterm(signum, frame):
+    # As PID 1 of the container the process gets no default action: without a handler SIGTERM is ignored.
+    raise SystemExit(0)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--www", default=os.environ.get("CAMPUS_WWW", "/srv/www"))
@@ -472,16 +519,25 @@ def main():
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
     ap.add_argument("--env", help="additionally read variables from this file")
     a = ap.parse_args()
+    signal.signal(signal.SIGTERM, on_sigterm)
     if a.env:
         load_env_file(a.env)
     os.umask(0o077)   # database and files in the volume only readable by my-family user
     Handler.app = App(a.www, a.data)
     mimetypes.add_type("image/svg+xml", ".svg"); mimetypes.add_type("application/javascript", ".js")
     mimetypes.add_type("application/manifest+json", ".webmanifest")
-    srv = ThreadingHTTPServer(("0.0.0.0", a.port), Handler)
-    srv.daemon_threads = True
+    srv = Server(("0.0.0.0", a.port), Handler)
     print(f"Family Campus {VERSION} on :{a.port} (www={a.www}, data={a.data})", flush=True)
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    except (KeyboardInterrupt, SystemExit):
+        pass
+    for s in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(s, signal.SIG_IGN)   # already stopping
+    srv.server_close()   # no new requests
+    done = srv.drain(STOP_SECONDS)
+    Handler.app.db.close()
+    print("stopped" if done else f"stopped; requests still running after {STOP_SECONDS} s were cut off", flush=True)
 
 if __name__ == "__main__":
     main()

@@ -2,6 +2,18 @@
  "unreleased": {},
  "versions": [
   {
+   "version": "1.4.1",
+   "date": "2027-01-02",
+   "notes": {
+    "en": [
+     "Your answers are safer: when the site restarts, it finishes saving them first."
+    ],
+    "de": [
+     "Deine Antworten sind besser geschützt: Wenn die Seite neu startet, speichert sie sie vorher fertig."
+    ]
+   }
+  },
+  {
    "version": "1.4.0",
    "date": "2026-12-31",
    "notes": {

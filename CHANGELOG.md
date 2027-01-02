@@ -6,6 +6,19 @@ All notable changes to Family Campus are recorded here. The format follows
 
 ## Unreleased
 
+## 1.4.1 – 2027-01-02
+
+### Changed
+
+- `/fc-deploy` and `docs/operations.md` stop the old container with `docker stop` before removing it, instead
+  of killing it with `docker rm -f`.
+
+### Fixed
+
+- The server stops cleanly on `SIGTERM` (`docker stop`) and Ctrl+C: it takes no new requests, lets running ones
+  finish (at most 5 s), closes the database and exits with code 0. As PID 1 of the container it ignored the
+  signal until Docker killed it (exit code 137).
+
 ## 1.4.0 – 2026-12-31
 
 ### Added
